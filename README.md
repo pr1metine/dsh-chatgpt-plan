@@ -12,9 +12,9 @@
 
 | 项目 | 版本 / 要求 |
 | --- | --- |
-| 插件 | **0.1.4** |
+| 插件 | **0.1.5** |
 | DeepSeek Harness | **0.3.0-rc.4** |
-| DSH 使用的 pi-ai | **0.87.1**（由宿主提供） |
+| DSH 使用的 pi-ai | **1.9.0**（由宿主提供） |
 | 已验证的桌面环境 | macOS；其他平台尚未验证 |
 | ChatGPT 账号 | 具备 OpenAI 当前允许的套餐接入资格，并同意应用使用套餐 |
 
@@ -24,13 +24,13 @@
 
 ## 安装
 
-从源码目录运行 `npm pack --ignore-scripts` 构建插件包，并安装生成的 **`dsh-chatgpt-plan-0.1.4.tgz`**。GitHub 自动生成的 Source code 压缩包仅用于查看源码，不能用作插件安装包。
+从源码目录运行 `npm pack --ignore-scripts` 构建插件包，并安装生成的 **`dsh-chatgpt-plan-0.1.5.tgz`**。GitHub 自动生成的 Source code 压缩包仅用于查看源码，不能用作插件安装包。
 
 先完全退出 DSH。在 macOS 终端执行以下命令（假设文件保存在下载目录，App 安装在 `/Applications`）：
 
 ```sh
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" \
-  plugin --profile desktop add "$HOME/Downloads/dsh-chatgpt-plan-0.1.4.tgz"
+  plugin --profile desktop add "$HOME/Downloads/dsh-chatgpt-plan-0.1.5.tgz"
 ```
 
 安装过程会解析 `undici` 等运行时依赖，需要能够访问包仓库。不要仅复制单个源码文件。安装完成后重新打开 DSH，确认插件列表中的 `dsh-chatgpt-plan` 已启用。
@@ -39,19 +39,19 @@
 
 ## 第一次登录与使用
 
-1. 打开 DSH **设置 → ChatGPT 套餐 → Continue with ChatGPT**。
-2. 在本地账号管理页点击 **Continue with ChatGPT**，进入 OpenAI 的浏览器授权页面。
+1. 打开 DSH **设置 → 模型**，找到 **ChatGPT plan (independent authorization)** 提供方卡片。
+2. 在卡片中点击 **Continue with ChatGPT**，进入 OpenAI 的浏览器授权页面。
 3. 核对 ChatGPT 账号及应用名称 **DeepSeek Harness**，按需允许使用套餐。只完成身份登录、未允许套餐使用时，插件不能发起推理。
 4. 授权完成后回到 DSH，在会话模型菜单选择 **ChatGPT 套餐（独立授权）** 下的模型。
 5. 发送一条消息。DSH 继续负责会话历史、本地工具、文件权限和流式显示。
 
-设置面板会跟随 DSH 当前语言（英语或简体中文）；从设置面板打开时，账号管理页也会使用相同语言。始终从 DSH 设置中的链接进入账号管理页。它仅监听本机，优先使用端口 `18762`，冲突时自动选择空闲端口；固定地址不适用于所有 DSH 实例。
+账号管理卡片会跟随 DSH 当前语言（英语或简体中文）。卡片通过一个仅监听本机的管理接口工作：优先使用端口 `18762`，冲突时自动选择空闲端口；固定地址不适用于所有 DSH 实例。
 
 ## 添加与切换账号
 
-1. 在账号页点击 **添加账号 · Continue with ChatGPT**，在 OpenAI 页面确认或切换到要添加的账号。
-2. 每个账号分别授权，用 **修改备注** 标记“个人 Pro”“工作账号”等名称。
-3. 点击 **切换到此账号**，回到 DSH 重新选择该账号可用的模型。
+1. 在提供方卡片点击 **添加账号 · Continue with ChatGPT**，在 OpenAI 页面确认或切换到要添加的账号。
+2. 每个账号分别授权，用 **编辑备注** 标记“个人 Pro”“工作账号”等名称。
+3. 点击 **使用此账号**，回到 DSH 重新选择该账号可用的模型。
 
 切换会中止旧账号正在进行的请求，并刷新模型列表。每个注册独立保存凭证和模型，即使邮箱相同也不会合并；一次只有一个当前账号。插件不会自动轮换账号、合并额度，或在失败、退出后改用其他账号。
 
@@ -59,7 +59,7 @@
 
 ## 网络设置
 
-在账号管理页的 **网络连接** 中选择：
+在提供方卡片的 **网络连接** 中选择：
 
 | 模式 | 行为 |
 | --- | --- |
@@ -71,22 +71,22 @@
 
 ## 用量、续期与退出
 
-点击 **管理 ChatGPT 用量与额度**，或打开 [ChatGPT 设置 → 用量](https://chatgpt.com/settings/usage)，查看和管理应用用量。插件没有“剩余总额度”仪表盘；额度与访问限制由 OpenAI 管理。
+点击 **管理用量与额度**，或打开 [ChatGPT 设置 → 用量](https://chatgpt.com/settings/usage)，查看和管理应用用量。插件没有“剩余总额度”仪表盘；额度与访问限制由 OpenAI 管理。
 
 插件按需续期，遵守服务返回的最早续期时间。暂时的网络错误不会删除仍有效的登录，已到期的凭证不会继续用于请求。推理收到 HTTP 401 时最多续期并重试一次；已经开始返回的响应流不会重发。
 
-在账号页退出时，插件尝试撤销该注册的续期会话，然后清除本地 token。若网络导致远程撤销无法确认，会明确提示。彻底断开应用：**ChatGPT 设置 → 安全与登录 → 使用 ChatGPT 登录 → DeepSeek Harness → 断开**。详情见 [OpenAI 账号与会话文档](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions)。
+在提供方卡片退出时，插件尝试撤销该注册的续期会话，然后清除本地 token。若网络导致远程撤销无法确认，会明确提示。彻底断开应用：**ChatGPT 设置 → 安全与登录 → 使用 ChatGPT 登录 → DeepSeek Harness → 断开**。详情见 [OpenAI 账号与会话文档](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions)。
 
 ## 常见问题
 
 | 现象 | 处理方法 |
 | --- | --- |
-| 设置中没有插件入口 | 确认安装到正在使用的 DSH 配置、插件已启用，再完全退出并重新打开 DSH |
+| 模型设置中没有 ChatGPT 套餐卡片 | 确认安装到正在使用的 DSH 配置、插件已启用，再完全退出并重新打开 DSH |
 | 登录成功但没有模型 | 确认已允许套餐使用，刷新模型列表，并检查账号资格及网络 |
 | 浏览器能授权，插件连接失败 | 分别检查浏览器网络和插件网络设置 |
-| 登录页面提示 `Invalid Origin` | 升级到 **0.1.3**、重启 DSH，再重新打开账号管理页；详见下方说明 |
+| 登录页面提示 `Invalid Origin` | 升级到 **0.1.3**、重启 DSH，再重新打开提供方卡片；详见下方说明 |
 | 切换账号后模型不可用 | 重新选择新账号实际提供的模型 |
-| 提示授权失效 | 在账号页重新登录，不要复制其他应用的 token 文件 |
+| 提示授权失效 | 在提供方卡片重新登录，不要复制其他应用的 token 文件 |
 | 提示凭据权限异常 | 检查文件属于当前用户、不是软链接，且只允许所有者读写；不要把账号文件发到 Issue |
 | 恢复目标时提示 `objective and max_goal_rounds are valid only with action edit` | 升级到 **0.1.3** 并重启 DSH；详见下方说明 |
 | 提示 `stale goal ref` 或 `the model cannot resume a paused goal` | 按下方说明检查目标版本与暂停状态 |
@@ -95,7 +95,7 @@
 
 ### 登录页面提示 Invalid Origin（0.1.3 修复）
 
-旧版管理页的 `no-referrer` 策略会让浏览器登录表单发送 `Origin: null`，被本地来源校验拒绝。0.1.3 仅将管理页改为 `same-origin`；OAuth 回调仍使用 `no-referrer`，来源与 CSRF 校验继续生效。升级并重启 DSH 后，重新打开账号管理页再点击登录，不要刷新旧的 `/oauth/start` 错误页面。
+旧版管理页的 `no-referrer` 策略会让浏览器登录表单发送 `Origin: null`，被本地来源校验拒绝。0.1.3 仅将管理页改为 `same-origin`；OAuth 回调仍使用 `no-referrer`，来源与 CSRF 校验继续生效。升级并重启 DSH 后，重新打开提供方卡片再点击登录，不要刷新旧的 `/oauth/start` 错误页面。
 
 ### 图片与错误恢复（0.1.2 修复）
 
@@ -115,7 +115,7 @@
 - **`the model cannot resume a paused goal`**：已暂停的目标需要用户在目标界面点击恢复，或在原会话中**单独发送 `/goal resume`**。普通聊天消息“继续”不能替代这条命令。
 - **重启后目标是 `active`，却没有自动续行**：它可能处于 `disarmed`，可用 `/goal resume` 重新启用。`max_goal_rounds` 限制自动续行轮数，每轮内部可以多次调用工具。
 
-这些规则来自当前验证的 DSH 0.2.0-rc.2 的[目标工具](https://github.com/deepseek-ai/deepseek-harness/blob/639ed015397290b3745d163aafe02ffee4aa3f84/packages/goal/tool-goal/README.zh.md)和[用户命令](https://github.com/deepseek-ai/deepseek-harness/blob/639ed015397290b3745d163aafe02ffee4aa3f84/packages/goal/command-goal/README.zh.md)。插件保留这些状态与权限检查。
+这些规则来自当前验证的 DSH 0.3.0-rc.4 的[目标工具](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/goal/tool-goal/README.zh.md)和[用户命令](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/goal/command-goal/README.zh.md)。插件保留这些状态与权限检查。
 
 ## 数据与授权方式
 
@@ -131,7 +131,7 @@
 
 升级时先退出 DSH，再用安装命令添加新的 `.tgz`。正常升级保留同一 DSH 配置中的账号文件，重新打开 DSH 后检查连接。
 
-移除前，先在账号页退出登录，将 DSH 默认模型切换到其他提供方，然后退出 DSH，执行：
+移除前，先在提供方卡片退出登录，将 DSH 默认模型切换到其他提供方，然后退出 DSH，执行：
 
 ```sh
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" \
@@ -142,17 +142,17 @@
 
 ## pi-ai 依赖关系
 
-**使用本插件不需要另外安装 Pi App。** 本插件复用 DSH 宿主提供的 `@deepseek-ai/dsh-llm-pi-ai` 和 `@earendil-works/pi-ai`；当前验证组合是 DSH **0.2.0-rc.2** 与 pi-ai **0.87.1**，对应版本也声明在本项目的 [peerDependencies](package.json) 中。
+**使用本插件不需要另外安装 Pi App。** 本插件复用 DSH 宿主提供的 `@deepseek-ai/dsh-llm-pi-ai` 和 `@earendil-works/pi-ai`；当前验证组合是 DSH **0.3.0-rc.4** 与 pi-ai **1.9.0**，对应版本也声明在本项目的 [peerDependencies](package.json) 中。
 
 ### DSH 主要在哪里依赖 pi-ai
 
-在这里核对的 DSH 0.2.0-rc.2 源码中，对 pi-ai 的直接使用主要集中在 [`@deepseek-ai/dsh-llm-pi-ai`](https://github.com/deepseek-ai/deepseek-harness/tree/639ed015397290b3745d163aafe02ffee4aa3f84/packages/llm/llm-pi-ai/src) 这一模型适配层：
+在这里核对的 DSH 0.3.0-rc.4 源码中，对 pi-ai 的直接使用主要集中在 [`@deepseek-ai/dsh-llm-pi-ai`](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/llm/llm-pi-ai/src) 这一模型适配层：
 
 - **供应商与模型目录、认证接口**：接入 pi-ai 的供应商定义、模型能力和认证流程，并与 DSH 的配置及凭证管理衔接。
 - **请求协议与流式处理**：使用 pi-ai 的 OpenAI Responses、Chat Completions、Anthropic Messages 等协议实现，处理返回的响应事件。
 - **DSH 与 pi-ai 之间的转换**：由 DSH 的适配代码转换消息上下文、工具定义、流式事件、用量和历史回放信息，供 DSH 的模型接口使用。
 
-Agent 循环、工具执行、文件权限、会话存储、插件系统和界面仍由 DSH 提供。DSH 的[原生 DeepSeek 适配器](https://github.com/deepseek-ai/deepseek-harness/tree/639ed015397290b3745d163aafe02ffee4aa3f84/packages/llm/llm-deepseek)也有独立实现；上述依赖集中在模型接入层。
+Agent 循环、工具执行、文件权限、会话存储、插件系统和界面仍由 DSH 提供。DSH 的[原生 DeepSeek 适配器](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/llm/llm-deepseek)也有独立实现；上述依赖集中在模型接入层。
 
 ### 本插件具体复用了什么
 
@@ -185,7 +185,7 @@ npm test
 npm pack --ignore-scripts
 ```
 
-`npm test` 使用 Node 内置测试工具和模拟响应，不需要真实账号、互联网或已安装的 DSH 宿主依赖。`npm pack` 生成 `dsh-chatgpt-plan-0.1.4.tgz`，按前述命令安装；实际运行的依赖由 DSH 安装过程解析。
+`npm test` 使用 Node 内置测试工具和模拟响应，不需要真实账号、互联网或已安装的 DSH 宿主依赖。`npm pack` 生成 `dsh-chatgpt-plan-0.1.5.tgz`，按前述命令安装；实际运行的依赖由 DSH 安装过程解析。
 
 测试覆盖账号隔离、PKCE / 身份校验、切换取消、续期退避、401 重试、撤销、存储权限、配置隔离、端口冲突、网络设置和管理页访问控制。在安装了兼容版本 DSH 的 macOS 上，还可运行原生适配器模拟测试：
 

@@ -1,6 +1,6 @@
 {
   "name": "dsh-chatgpt-plan",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Use your ChatGPT plan in DeepSeek Harness with independent Sign in with ChatGPT authorization",
   "type": "module",
   "main": "index.mjs",
@@ -39,9 +39,11 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-llm": "0.2.0-rc.2",
-    "@deepseek-ai/dsh-llm-pi-ai": "0.2.0-rc.2",
-    "@earendil-works/pi-ai": "0.87.1"
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-settings": "0.3.0-rc.4",
+    "@deepseek-ai/schemastery": "~3.20.1",
+    "@earendil-works/pi-ai": "^1.9.0"
   },
   "dependencies": {
     "undici": "^7.0.0"

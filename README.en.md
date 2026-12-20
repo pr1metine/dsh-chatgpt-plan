@@ -12,9 +12,9 @@ This is an unofficial local plugin with MIT-licensed source code. Each user auth
 
 | Component | Version / requirement |
 | --- | --- |
-| Plugin | **0.1.4** |
+| Plugin | **0.1.5** |
 | DeepSeek Harness | **0.3.0-rc.4** |
-| pi-ai used by DSH | **0.87.1**, supplied by the host |
+| pi-ai used by DSH | **1.9.0**, supplied by the host |
 | Verified desktop platform | macOS; other platforms have not been verified |
 | ChatGPT account | Eligible for OpenAI's current plan integration, with permission granted to use the plan |
 
@@ -24,13 +24,13 @@ For details on the host's pi-ai dependency, the implementations this plugin reus
 
 ## Install
 
-Build the plugin package from source with `npm pack --ignore-scripts`; install the generated **`dsh-chatgpt-plan-0.1.4.tgz`**. GitHub's automatically generated Source code archives are for browsing the source, not installation.
+Build the plugin package from source with `npm pack --ignore-scripts`; install the generated **`dsh-chatgpt-plan-0.1.5.tgz`**. GitHub's automatically generated Source code archives are for browsing the source, not installation.
 
 Quit DSH completely. On macOS, run this in Terminal, assuming the file is in Downloads and the App is in `/Applications`:
 
 ```sh
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" \
-  plugin --profile desktop add "$HOME/Downloads/dsh-chatgpt-plan-0.1.4.tgz"
+  plugin --profile desktop add "$HOME/Downloads/dsh-chatgpt-plan-0.1.5.tgz"
 ```
 
 DSH resolves runtime dependencies, including `undici`, during installation, so access to the package registry is required. Do not replace individual source files. Reopen DSH and confirm `dsh-chatgpt-plan` is enabled in the plugin list.
@@ -39,19 +39,19 @@ Adjust the App path if needed. For another DSH profile, replace `desktop` with i
 
 ## Sign in and start using a model
 
-1. Open DSH **Settings → ChatGPT plan → Continue with ChatGPT**.
-2. Click **Continue with ChatGPT** on the local account page to open OpenAI's authorization page.
+1. Open DSH **Settings → Models** and find the **ChatGPT plan (independent authorization)** provider card.
+2. Click **Continue with ChatGPT** on the card to open OpenAI's authorization page.
 3. Confirm the account and app name **DeepSeek Harness**, then grant plan usage if desired. Identity-only sign-in does not enable inference.
 4. Return to DSH and select a model under **ChatGPT plan (independent authorization)**.
 5. Send a message. DSH continues to manage history, local tools, file permissions, and streaming display.
 
-The Settings panel follows DSH's selected language (English or Simplified Chinese), and the account page inherits that language when opened from Settings. Always open the account page from DSH Settings. It listens on loopback only, prefers port `18762`, and chooses another available port if necessary. A fixed URL is not a shared management endpoint for all instances.
+The account-management card follows DSH's selected language (English or Simplified Chinese). The card works through a management interface that listens on loopback only; it prefers port `18762` and chooses another available port if necessary. A fixed URL is not a shared management endpoint for all instances.
 
 ## Add and switch accounts
 
-1. Click **Add account · Continue with ChatGPT**. Confirm or switch accounts on OpenAI's page.
+1. On the provider card, click **Add account · Continue with ChatGPT**. Confirm or switch accounts on OpenAI's page.
 2. Authorize each account separately. Use **Edit label** for names such as “Personal Pro” or “Work”.
-3. Click **Switch to this account**, then select a model available to that account in DSH.
+3. Click **Use this account**, then select a model available to that account in DSH.
 
 Switching cancels the previous account's in-progress requests and refreshes the model list. Registrations keep separate credentials and models, even when email addresses match. Only one account is active at a time. The plugin does not automatically rotate accounts, pool allowances, or fall back to another account after an error or sign-out.
 
@@ -59,7 +59,7 @@ Switching does not clear DSH conversation history. Start a new conversation to s
 
 ## Network settings
 
-Under **Network connection** on the account page, choose:
+Under **Network connection** on the provider card, choose:
 
 | Mode | Behavior |
 | --- | --- |
@@ -71,20 +71,20 @@ Saving settings cancels current plugin requests. These settings affect this plug
 
 ## Usage, renewal, and sign-out
 
-Click **Manage ChatGPT usage and limits** or open [ChatGPT Settings → Usage](https://chatgpt.com/settings/usage). The plugin has no total remaining allowance dashboard; OpenAI manages usage and access limits.
+Click **Manage usage and limits** or open [ChatGPT Settings → Usage](https://chatgpt.com/settings/usage). The plugin has no total remaining allowance dashboard; OpenAI manages usage and access limits.
 
 Credentials are renewed when needed, respecting the earliest refresh time returned by the service. Temporary network errors preserve an otherwise valid login; expired credentials are not used. An inference HTTP 401 can trigger one refresh and retry. A response stream that has already started is not replayed.
 
-Signing out attempts to revoke the registration's renewable session, then removes local tokens. If remote revocation cannot be confirmed, the page tells you. To disconnect completely, go to **ChatGPT Settings → Security & login → Sign in with ChatGPT → DeepSeek Harness → Disconnect**. See [OpenAI's accounts and sessions documentation](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions).
+Signing out from the provider card attempts to revoke the registration's renewable session, then removes local tokens. If remote revocation cannot be confirmed, the card tells you. To disconnect completely, go to **ChatGPT Settings → Security & login → Sign in with ChatGPT → DeepSeek Harness → Disconnect**. See [OpenAI's accounts and sessions documentation](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions).
 
 ## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
-| No plugin settings | Confirm installation in the active DSH profile and that the plugin is enabled, then quit and reopen DSH |
+| No ChatGPT plan card in model settings | Confirm installation in the active DSH profile and that the plugin is enabled, then quit and reopen DSH |
 | Signed in, but no models | Confirm plan permission, refresh models, and check eligibility and network settings |
 | Browser sign-in works, but the plugin cannot connect | Check browser and plugin network settings separately |
-| Sign-in page reports `Invalid Origin` | Upgrade to **0.1.3**, restart DSH, and reopen the account management page; see below |
+| Sign-in page reports `Invalid Origin` | Upgrade to **0.1.3**, restart DSH, and reopen the provider card; see below |
 | Model unavailable after switching accounts | Select a model actually returned for the new account |
 | Authorization expired | Sign in again; do not copy another app's token files |
 | Credential permission error | Check current-user ownership, owner-only permissions, and that the file is not a symlink; never attach account files to an issue |
@@ -95,7 +95,7 @@ Signing out attempts to revoke the registration's renewable session, then remove
 
 ### Invalid Origin on sign-in (fixed in 0.1.3)
 
-The previous management page's `no-referrer` policy made browser login forms send `Origin: null`, which local origin validation rejected. Version 0.1.3 uses `same-origin` only for the management page; OAuth callbacks retain `no-referrer`, and origin and CSRF checks remain enforced. After upgrading and restarting DSH, reopen the account management page before signing in; do not reload the old `/oauth/start` error page.
+The previous management page's `no-referrer` policy made browser login forms send `Origin: null`, which local origin validation rejected. Version 0.1.3 uses `same-origin` only for the management page; OAuth callbacks retain `no-referrer`, and origin and CSRF checks remain enforced. After upgrading and restarting DSH, reopen the provider card before signing in; do not reload the old `/oauth/start` error page.
 
 ### Images and error recovery (fixed in 0.1.2)
 
@@ -115,7 +115,7 @@ Goal recovery also follows DSH's own state and permission rules:
 - **`the model cannot resume a paused goal`**: the user must click Resume in the goal interface or send **`/goal resume` by itself** in the original conversation. An ordinary chat message such as “continue” does not replace this command.
 - **An `active` goal does not continue automatically after a restart**: it may be `disarmed`; use `/goal resume` to re-enable continuation. `max_goal_rounds` limits automatic continuation rounds, each of which can contain multiple tool calls.
 
-These rules come from the [goal tools](https://github.com/deepseek-ai/deepseek-harness/blob/639ed015397290b3745d163aafe02ffee4aa3f84/packages/goal/tool-goal/README.md) and [user commands](https://github.com/deepseek-ai/deepseek-harness/blob/639ed015397290b3745d163aafe02ffee4aa3f84/packages/goal/command-goal/README.md) in the verified DSH 0.2.0-rc.2 source. The plugin preserves these state and permission checks.
+These rules come from the [goal tools](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/goal/tool-goal/README.md) and [user commands](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/goal/command-goal/README.md) in the verified DSH 0.3.0-rc.4 source. The plugin preserves these state and permission checks.
 
 ## Data and authorization
 
@@ -131,7 +131,7 @@ Models come from `https://api.openai.com/v1/models`; inference uses `https://api
 
 Quit DSH before installing a newer `.tgz` with the same installation command. Normal upgrades preserve account files within the same DSH profile. Reopen DSH and check the connection afterward.
 
-Before uninstalling, sign out on the account page and select another provider as DSH's default model. Quit DSH, then run:
+Before uninstalling, sign out on the provider card and select another provider as DSH's default model. Quit DSH, then run:
 
 ```sh
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" \
@@ -142,17 +142,17 @@ Uninstalling does not itself disconnect the app at OpenAI. Follow the sign-out i
 
 ## Relationship with DSH and pi-ai
 
-**You do not need to install the Pi app separately.** This plugin reuses `@deepseek-ai/dsh-llm-pi-ai` and `@earendil-works/pi-ai` supplied by the DSH host. The verified combination is DSH **0.2.0-rc.2** with pi-ai **0.87.1**; these versions are also declared in this project's [peerDependencies](package.json).
+**You do not need to install the Pi app separately.** This plugin reuses `@deepseek-ai/dsh-llm-pi-ai` and `@earendil-works/pi-ai` supplied by the DSH host. The verified combination is DSH **0.3.0-rc.4** with pi-ai **1.9.0**; these versions are also declared in this project's [peerDependencies](package.json).
 
 ### Where DSH depends on pi-ai
 
-In the DSH 0.2.0-rc.2 source reviewed here, direct use of pi-ai is concentrated in the [`@deepseek-ai/dsh-llm-pi-ai`](https://github.com/deepseek-ai/deepseek-harness/tree/639ed015397290b3745d163aafe02ffee4aa3f84/packages/llm/llm-pi-ai/src) model adapter:
+In the DSH 0.3.0-rc.4 source reviewed here, direct use of pi-ai is concentrated in the [`@deepseek-ai/dsh-llm-pi-ai`](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/llm/llm-pi-ai/src) model adapter:
 
 - **Provider and model catalogs, and authentication interfaces:** connects pi-ai's provider definitions, model capabilities, and authentication flows to DSH's configuration and credential management.
 - **Request protocols and streaming:** uses pi-ai implementations such as OpenAI Responses, Chat Completions, and Anthropic Messages to send requests and process response events.
 - **Conversion between DSH and pi-ai:** DSH's adapter code translates message context, tool definitions, stream events, usage, and replay metadata for DSH's model interface.
 
-DSH continues to provide the agent loop, tool execution, file permissions, conversation storage, plugin system, and interface. Its [native DeepSeek adapter](https://github.com/deepseek-ai/deepseek-harness/tree/639ed015397290b3745d163aafe02ffee4aa3f84/packages/llm/llm-deepseek) also has a separate implementation; the dependency described above is concentrated in model integration.
+DSH continues to provide the agent loop, tool execution, file permissions, conversation storage, plugin system, and interface. Its [native DeepSeek adapter](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/llm/llm-deepseek) also has a separate implementation; the dependency described above is concentrated in model integration.
 
 ### What this plugin reuses
 
@@ -185,7 +185,7 @@ npm test
 npm pack --ignore-scripts
 ```
 
-`npm test` uses Node's built-in runner and mocked responses. It needs no real account, internet connection, or installed DSH host dependencies. `npm pack` creates `dsh-chatgpt-plan-0.1.4.tgz`; install it as described above. DSH resolves dependencies for actual runtime use during installation.
+`npm test` uses Node's built-in runner and mocked responses. It needs no real account, internet connection, or installed DSH host dependencies. `npm pack` creates `dsh-chatgpt-plan-0.1.5.tgz`; install it as described above. DSH resolves dependencies for actual runtime use during installation.
 
 Tests cover account isolation, PKCE and identity validation, cancellation on switching, renewal and backoff, 401 retry, revocation, storage permissions, profile isolation, port conflicts, network settings, and management-page access control. On macOS with the compatible DSH version installed, also run the native adapter simulation:
 

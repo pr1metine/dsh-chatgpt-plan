@@ -28,15 +28,26 @@ document.querySelector('#connect').onclick=()=>login();document.querySelector('#
 </script></html>`;
 }
 
-export async function startManagement(auth, { port = 18762, network, profile = 'local' } = {}) {
+export async function startManagement(auth, { port = 18762, network, profile = 'local', allowedOrigin: allowedOriginOverride } = {}) {
   await auth.initialize();
   const csrf = randomBytes(32).toString('base64url'), nonce = randomBytes(24).toString('base64url');
   let origin;
+  let pendingReturnTo;
+  const allowedOrigins = () => {
+    const values = [origin, 'dsh-app://app'];
+    try { const value = allowedOriginOverride?.(); if (value) values.push(value); }
+    catch { /* The web server may not have bound its port yet. */ }
+    return values;
+  };
+  const isAllowedReturnTo = value => {
+    try { return allowedOrigins().includes(new URL(value).origin); }
+    catch { return false; }
+  };
   const status = async locale => ({ ...await auth.status(locale), network: network?.status(), profile });
   const server = createServer(async (req, res) => {
     const security = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY',
       'content-security-policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self' https://auth.openai.com; frame-ancestors 'none'; base-uri 'none'` };
-    const allowedOrigin = req.headers.origin === origin || req.headers.origin === 'dsh-app://app';
+    const allowedOrigin = allowedOrigins().includes(req.headers.origin);
     if (allowedOrigin) Object.assign(security, { 'access-control-allow-origin': req.headers.origin, 'access-control-allow-headers': 'Content-Type, X-DSH-CSRF', 'access-control-allow-methods': 'GET, POST, OPTIONS', vary: 'Origin' });
     const send = (statusCode, body, type = 'application/json') => { res.writeHead(statusCode, { ...security, 'content-type': `${type}; charset=utf-8` }); res.end(type === 'application/json' ? JSON.stringify(body) : body); };
     try {
@@ -50,9 +61,12 @@ export async function startManagement(auth, { port = 18762, network, profile = '
       }
       if (req.method === 'GET' && url.pathname === '/auth/callback') {
         const callbackLocale = normalizeLocale(auth.pending?.locale || locale);
+        let failed = false;
         try { await auth.callback(url, callbackLocale); }
-        catch (error) { auth.setRawNotice(error.message, callbackLocale); }
-        res.writeHead(303, { ...security, location: `/?lang=${encodeURIComponent(callbackLocale)}` }); return res.end();
+        catch (error) { failed = true; auth.setRawNotice(error.message, callbackLocale); }
+        const location = !failed && pendingReturnTo ? pendingReturnTo : `/?lang=${encodeURIComponent(callbackLocale)}`;
+        pendingReturnTo = undefined;
+        res.writeHead(303, { ...security, location }); return res.end();
       }
       let data;
       if (req.method === 'POST') {
@@ -67,14 +81,16 @@ export async function startManagement(auth, { port = 18762, network, profile = '
       if (req.method === 'GET' && url.pathname === '/api/status') return send(200, await status(locale));
       if (req.method !== 'POST') return send(404, { error: t(locale, 'error.notFound') });
       if (url.pathname === '/oauth/start') {
+        pendingReturnTo = undefined;
         const location = await auth.begin({ redirectUri: `${origin}/auth/callback`, profileId: data.profileId || undefined, newProfile: data.newProfile === 'true', enablePlan: data.enablePlan === 'true', locale });
+        if (typeof data.returnTo === 'string' && isAllowedReturnTo(data.returnTo)) pendingReturnTo = data.returnTo;
         res.writeHead(303, { ...security, location }); return res.end();
       }
       if (url.pathname === '/api/select') await auth.select(data.id, locale);
       else if (url.pathname === '/api/rename') await auth.rename(data.id, data.label, locale);
       else if (url.pathname === '/api/network') { if (!network) throw new Error(t(locale, 'error.networkUnavailable')); await network.configure(data, locale); auth.changed(); auth.setNotice('notice.networkSaved', {}, locale); }
       else if (url.pathname === '/api/signout') await auth.signOut(data.id, locale);
-      else if (url.pathname === '/api/cancel') auth.cancel();
+      else if (url.pathname === '/api/cancel') { auth.cancel(); pendingReturnTo = undefined; }
       else if (url.pathname === '/api/models') await auth.refreshModels();
       else return send(404, { error: t(locale, 'error.notFound') });
       return send(200, await status(locale));

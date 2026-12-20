@@ -65,8 +65,14 @@ export function createAdapter({ PiAiAdapter, responses, resolveImageAttachmentAc
       stream: (model, context, options) => responses.stream(model, context, optionsFor(options)),
       streamSimple: (model, context, options) => responses.streamSimple(model, context, optionsFor(options)),
     };
+    // PiAiAdapter consumes ResolvedPiAiProviderProfile directly (the profiles()
+    // callback bypasses resolveProfiles), so every adapter-owned default must be
+    // materialized here. Values match the dsh-llm-pi-ai defaults; the config
+    // field requestImageMaxBytes resolves to maxImageBytes on the profile.
     profiles = new Map([[PROVIDER, { provider: PROVIDER, displayName, piProvider: provider,
-      transport: 'sse', streamIdleTimeoutMs: 300000, maxRequestImageBytes: 20971520, requestImagePixelBudget: 4194304, requestImageMaxBytes: 1048576,
+      transport: 'sse', streamIdleTimeoutMs: 300000,
+      maxRequestImageBytes: 20971520, maxRequestImages: 50, imageOffloadCountQuantum: 10,
+      requestImageBudgetCount: 20, requestImagePixelBudget: 4194304, maxImageBytes: 1048576,
       configuredMaxTokens: new Map(), modelErrors: new Map(), retryPolicy,
     }]]);
     fingerprint = stamp;

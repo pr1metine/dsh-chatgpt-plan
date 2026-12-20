@@ -73,7 +73,7 @@ try {
   result.invalidAttachmentRejectedBeforeNetwork=true;
   const listeners=new Map(), events=[];
   let retryState={};
-  retry.apply({sessionProjections:{register(){},stateOf:()=>retryState},on:(name,fn)=>{listeners.set(name,fn);return()=>{}},effect(){}},{});
+  retry.apply({sessionProjections:{register:()=>({stateOf:()=>retryState})},on:(name,fn)=>{listeners.set(name,fn);return()=>{}},effect(){},fiber:{uid:'image-wire-test'},logger:{warn(){}}},{});
   const policy=adapter.providerRetryPolicy(PROVIDER);
   assert.ok(Object.isFrozen(policy));
   assert.ok(policy.retryableCodes.includes('SERVER'));

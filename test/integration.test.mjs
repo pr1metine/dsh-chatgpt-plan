@@ -47,7 +47,7 @@ async function fixture(t) {
   const auth = new ChatGPTAuth({ store, fetcher, now: () => now }); await auth.initialize();
   async function begin(options = {}) { const url = new URL(await auth.begin({ redirectUri: 'http://127.0.0.1:18762/auth/callback', ...options })); lastNonce = url.searchParams.get('nonce'); return url; }
   async function finish(url, override = {}) { const callback = new URL('http://127.0.0.1:18762/auth/callback'); callback.search = new URLSearchParams({ state: url.searchParams.get('state'), code: 'one-use-code', client_id: currentId, ...override }); await auth.callback(callback); return callback; }
-  return { store, auth, calls, fetcher, begin, finish, setNow: value => now = value, setIdentity: value => identity = value, setModel: value => modelName = value, setScopes: value => scopes = value, setClient: value => currentId = value, setRefreshError: value => failRefresh = value, refreshes: () => refreshes };
+  return { store, auth, calls, fetcher, begin, finish, setNow: value => now = value, setIdentity: value => identity = value, setModel: value => modelName = value, setScopes: value => scopes = value, setClient: value => currentId = value, setRefreshError: value => failRefresh = value, setNonce: value => lastNonce = value, refreshes: () => refreshes };
 }
 
 test('independent registration uses PKCE, persistent host and issued client; owner-only credentials', async t => {
@@ -394,4 +394,43 @@ test('status API honors explicit lang queries and hides raw notices in another l
   f.auth.setRawNotice('原始错误', 'zh-CN');
   assert.equal((await f.auth.status('en')).notice, '');
   assert.equal((await f.auth.status('zh-CN')).notice, '原始错误');
+});
+
+test('management accepts a configured web origin and returns OAuth to an allowed return URL', async t => {
+  const f = await fixture(t);
+  const webOrigin = 'http://127.0.0.1:61267';
+  const manager = await startManagement(f.auth, { port: 0, allowedOrigin: () => webOrigin });
+  t.after(() => manager.close());
+  const preflight = await fetch(manager.origin + '/api/status', { method: 'OPTIONS', headers: { Origin: webOrigin } });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'), webOrigin);
+  const cancel = await fetch(manager.origin + '/api/cancel', {
+    method: 'POST', headers: { Origin: webOrigin, 'X-DSH-CSRF': manager.csrf, 'Content-Type': 'application/json' }, body: '{}',
+  });
+  assert.equal(cancel.status, 200);
+  const start = await fetch(manager.origin + '/oauth/start', {
+    method: 'POST', redirect: 'manual',
+    headers: { Origin: webOrigin, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ csrf: manager.csrf, newProfile: 'true', returnTo: webOrigin + '/' }),
+  });
+  assert.equal(start.status, 303);
+  const authorization = new URL(start.headers.get('location'));
+  f.setNonce(authorization.searchParams.get('nonce'));
+  const callback = new URL(manager.origin + '/auth/callback');
+  callback.search = new URLSearchParams({ state: authorization.searchParams.get('state'), code: 'one-use-code', client_id: 'oaiapp_test' });
+  const completed = await fetch(callback, { redirect: 'manual' });
+  assert.equal(completed.status, 303);
+  assert.equal(completed.headers.get('location'), webOrigin + '/');
+});
+
+test('oauth start is POST-only and the browser handoff page needs no token', async t => {
+  const f = await fixture(t), manager = await startManagement(f.auth, { port: 0 }); t.after(() => manager.close());
+  // The GUI hands off to the system browser by opening this page; it must load
+  // with no CSRF token or Origin header (the token is only needed to POST).
+  const page = await fetch(manager.origin);
+  assert.equal(page.status, 200);
+  assert.ok((await page.text()).includes('Continue with ChatGPT'));
+  // A bare GET must never start the OAuth flow (it carries no CSRF token).
+  const bareGet = await fetch(manager.origin + '/oauth/start', { redirect: 'manual' });
+  assert.equal(bareGet.status, 403);
 });

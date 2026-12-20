@@ -28,12 +28,13 @@ test('English and Chinese dictionaries have matching keys and interpolation plac
 
 test('Client locale registration provides the same bilingual key set', async () => {
   const source = await readFile(new URL('../client.js', import.meta.url), 'utf8');
-  assert.match(source, /\/api\/status\?lang=/);
+  assert.match(source, /\/api\/status/);
+  assert.match(source, /settings\.models\.provider-card/);
   assert.doesNotMatch(source, /Accept-Language/);
   let moduleDefinition, slotFactory, active = 'en';
   runInNewContext(source, {
     window: { __ModuleLoader__: { load: value => { moduleDefinition = value; } } },
-    globalThis: { __DSH_CHATGPT_PLAN__: { origin: 'http://127.0.0.1:18762', csrf: 'test' } },
+    globalThis: { __DSH_CHATGPT_PLAN__: { origin: 'http://127.0.0.1:18762', csrf: 'test', settingsNs: 'chatgpt-plan' } },
   });
   const registered = {};
   const react = {
@@ -41,6 +42,7 @@ test('Client locale registration provides the same bilingual key set', async () 
     useCallback: fn => fn,
     useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
     useState: initial => [initial, () => {}],
+    useRef: initial => ({ current: initial }),
     useEffect: () => {},
   };
   const plugin = moduleDefinition.factory(name => name === 'react' ? react : undefined);
@@ -51,6 +53,7 @@ test('Client locale registration provides the same bilingual key set', async () 
       getLocale: () => ({ active }), getSnapshot: () => ({ active }), subscribe: () => () => {},
     },
     slots: { inject: (_key, register) => { register(); return () => {}; }, register: (_options, component) => { slotFactory = component; return () => {}; } },
+    fiber: { entry: { options: { id: 'chatgpt-plan' } } },
   });
   assert.deepEqual(Object.keys(registered['zh-CN']).sort(), Object.keys(registered.en).sort());
   assert.equal(registered.en.title, 'ChatGPT plan');
