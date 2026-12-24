@@ -49,6 +49,9 @@ try {
   const args={provider:PROVIDER,model:'gpt-test',tools:[],messages:[llm.createUserMessage({content:[{type:'text',text:'Offline image test'},{type:'image',attachment:ref}],source:{kind:'user'}})]};
   async function collect(adapter) {const chunks=[];for await(const c of adapter.stream(args))chunks.push(c);return chunks;}
   const adapter=createAdapter({PiAiAdapter,responses,resolveImageAttachmentAccess:llm.resolveImageAttachmentAccess,resolveRetryPolicy:llm.resolveRetryPolicy},auth,ctx);
+  const target=adapter.imageRequestTarget(PROVIDER,'gpt-test',ref);
+  assert.ok(Number.isSafeInteger(target.maxImageBytes)&&target.maxImageBytes>0,`invalid image budget: ${target.maxImageBytes}`);
+  assert.equal(target.imageTargetBytes,target.maxImageBytes);
   async function check(messages) {
     const chunks=await collect({stream:options=>adapter.stream({...options,messages})});
     assert.equal(chunks.find(x=>x.type==='finish')?.reason.kind,'stop');
@@ -73,7 +76,8 @@ try {
   result.invalidAttachmentRejectedBeforeNetwork=true;
   const listeners=new Map(), events=[];
   let retryState={};
-  retry.apply({sessionProjections:{register(){},stateOf:()=>retryState},on:(name,fn)=>{listeners.set(name,fn);return()=>{}},effect(){}},{});
+  const projection={stateOf:()=>retryState};
+  await retry.apply({fiber:{uid:'image-wire-test'},logger:{warn(){}},sessionProjections:{register:()=>projection},on:(name,fn)=>{listeners.set(name,fn);return()=>{}},effect(){}},{});
   const policy=adapter.providerRetryPolicy(PROVIDER);
   assert.ok(Object.isFrozen(policy));
   assert.ok(policy.retryableCodes.includes('SERVER'));

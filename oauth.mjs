@@ -1,6 +1,7 @@
 import { randomBytes, createHash, createPublicKey, verify, timingSafeEqual } from 'node:crypto';
 import { Store } from './storage.mjs';
 import { normalizeLocale, translate as t } from './i18n.mjs';
+import { accountSpeedTiers } from './speed-catalog.mjs';
 export const ISSUER = 'https://auth.openai.com';
 export const RESOURCE = 'https://api.openai.com/v1';
 export const AUTHORIZE = `${ISSUER}/api/accounts/authorize`;
@@ -266,7 +267,10 @@ export class ChatGPTAuth {
     if (!res.ok) throw new Error(t(locale, 'error.modelsRequest', { status: res.status }));
     const data = await res.json();
     if (!Array.isArray(data.models)) throw new Error(t(locale, 'error.modelsFormat'));
-    const models = data.models.filter(m => m.visibility === 'list' && typeof m.slug === 'string').map(m => ({ slug: m.slug, display_name: m.display_name, visibility: 'list', context_window: m.context_window, input_modalities: m.input_modalities, supported_reasoning_levels: m.supported_reasoning_levels }));
+    const models = data.models.filter(m => m.visibility === 'list' && typeof m.slug === 'string').map(m => {
+      const speedTiers = accountSpeedTiers(m);
+      return { slug: m.slug, display_name: m.display_name, visibility: 'list', context_window: m.context_window, input_modalities: m.input_modalities, supported_reasoning_levels: m.supported_reasoning_levels, ...(speedTiers === undefined ? {} : { speedTiers }) };
+    });
     await this.store.transact(state => { const p = state.profiles.find(p => p.id === access.profileId); if (p?.access_token) p.models = models; }, locale);
     this.onChange(); return models;
   }

@@ -12,9 +12,9 @@ This is an unofficial local plugin with MIT-licensed source code. Each user auth
 
 | Component | Version / requirement |
 | --- | --- |
-| Plugin | **0.1.4** |
-| DeepSeek Harness | **0.3.0-rc.4** |
-| pi-ai used by DSH | **0.87.1**, supplied by the host |
+| Plugin | **0.1.6** |
+| DeepSeek Harness | **0.3.0-rc.5** |
+| pi-ai used by DSH | **^1.9.0**, supplied by the host |
 | Verified desktop platform | macOS; other platforms have not been verified |
 | ChatGPT account | Eligible for OpenAI's current plan integration, with permission granted to use the plan |
 
@@ -24,13 +24,13 @@ For details on the host's pi-ai dependency, the implementations this plugin reus
 
 ## Install
 
-Build the plugin package from source with `npm pack --ignore-scripts`; install the generated **`dsh-chatgpt-plan-0.1.4.tgz`**. GitHub's automatically generated Source code archives are for browsing the source, not installation.
+Build the plugin package from source with `npm pack --ignore-scripts`; install the generated **`dsh-chatgpt-plan-0.1.6.tgz`**. GitHub's automatically generated Source code archives are for browsing the source, not installation.
 
 Quit DSH completely. On macOS, run this in Terminal, assuming the file is in Downloads and the App is in `/Applications`:
 
 ```sh
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" \
-  plugin --profile desktop add "$HOME/Downloads/dsh-chatgpt-plan-0.1.4.tgz"
+  plugin --profile desktop add "$HOME/Downloads/dsh-chatgpt-plan-0.1.6.tgz"
 ```
 
 DSH resolves runtime dependencies, including `undici`, during installation, so access to the package registry is required. Do not replace individual source files. Reopen DSH and confirm `dsh-chatgpt-plan` is enabled in the plugin list.
@@ -46,6 +46,12 @@ Adjust the App path if needed. For another DSH profile, replace `desktop` with i
 5. Send a message. DSH continues to manage history, local tools, file permissions, and streaming display.
 
 The Settings panel follows DSH's selected language (English or Simplified Chinese), and the account page inherits that language when opened from Settings. Always open the account page from DSH Settings. It listens on loopback only, prefers port `18762`, and chooses another available port if necessary. A fixed URL is not a shared management endpoint for all instances.
+
+## Speed choices
+
+For models that support OpenAI service tiers, the model picker can also show **Fast**, **Flex**, and **Ultrafast** entries where available. These are separate selections for the same base model; DSH sends the base model slug with the corresponding `service_tier`. The plugin only creates choices for known catalog entries; OpenAI remains the final authority on eligibility.
+
+If the account's model response does not include tier metadata, the plugin uses a bundled catalog derived from [models.dev](https://models.dev/api.json) for known models. Unknown models do not receive synthetic choices. Refresh the model list after upgrading if you want to use account-provided metadata. Live eligibility is controlled by OpenAI; if a request is rejected, refresh the list or choose another model.
 
 ## Add and switch accounts
 
@@ -115,7 +121,7 @@ Goal recovery also follows DSH's own state and permission rules:
 - **`the model cannot resume a paused goal`**: the user must click Resume in the goal interface or send **`/goal resume` by itself** in the original conversation. An ordinary chat message such as “continue” does not replace this command.
 - **An `active` goal does not continue automatically after a restart**: it may be `disarmed`; use `/goal resume` to re-enable continuation. `max_goal_rounds` limits automatic continuation rounds, each of which can contain multiple tool calls.
 
-These rules come from the [goal tools](https://github.com/deepseek-ai/deepseek-harness/blob/639ed015397290b3745d163aafe02ffee4aa3f84/packages/goal/tool-goal/README.md) and [user commands](https://github.com/deepseek-ai/deepseek-harness/blob/639ed015397290b3745d163aafe02ffee4aa3f84/packages/goal/command-goal/README.md) in the verified DSH 0.2.0-rc.2 source. The plugin preserves these state and permission checks.
+These rules come from the linked historical DSH 0.2.0-rc.2 [goal tools](https://github.com/deepseek-ai/deepseek-harness/blob/639ed015397290b3745d163aafe02ffee4aa3f84/packages/goal/tool-goal/README.md) and [user commands](https://github.com/deepseek-ai/deepseek-harness/blob/639ed015397290b3745d163aafe02ffee4aa3f84/packages/goal/command-goal/README.md). The plugin preserves these state and permission checks.
 
 ## Data and authorization
 
@@ -142,11 +148,11 @@ Uninstalling does not itself disconnect the app at OpenAI. Follow the sign-out i
 
 ## Relationship with DSH and pi-ai
 
-**You do not need to install the Pi app separately.** This plugin reuses `@deepseek-ai/dsh-llm-pi-ai` and `@earendil-works/pi-ai` supplied by the DSH host. The verified combination is DSH **0.2.0-rc.2** with pi-ai **0.87.1**; these versions are also declared in this project's [peerDependencies](package.json).
+**You do not need to install the Pi app separately.** This plugin reuses `@deepseek-ai/dsh-llm-pi-ai` and `@earendil-works/pi-ai` supplied by the DSH host. The verified combination is DSH **0.3.0-rc.5** with pi-ai **^1.9.0**; these versions are also declared in this project's [peerDependencies](package.json).
 
 ### Where DSH depends on pi-ai
 
-In the DSH 0.2.0-rc.2 source reviewed here, direct use of pi-ai is concentrated in the [`@deepseek-ai/dsh-llm-pi-ai`](https://github.com/deepseek-ai/deepseek-harness/tree/639ed015397290b3745d163aafe02ffee4aa3f84/packages/llm/llm-pi-ai/src) model adapter:
+The historical DSH 0.2.0-rc.2 source linked here shows where direct use of pi-ai is concentrated in the [`@deepseek-ai/dsh-llm-pi-ai`](https://github.com/deepseek-ai/deepseek-harness/tree/639ed015397290b3745d163aafe02ffee4aa3f84/packages/llm/llm-pi-ai/src) model adapter:
 
 - **Provider and model catalogs, and authentication interfaces:** connects pi-ai's provider definitions, model capabilities, and authentication flows to DSH's configuration and credential management.
 - **Request protocols and streaming:** uses pi-ai implementations such as OpenAI Responses, Chat Completions, and Anthropic Messages to send requests and process response events.
@@ -185,9 +191,9 @@ npm test
 npm pack --ignore-scripts
 ```
 
-`npm test` uses Node's built-in runner and mocked responses. It needs no real account, internet connection, or installed DSH host dependencies. `npm pack` creates `dsh-chatgpt-plan-0.1.4.tgz`; install it as described above. DSH resolves dependencies for actual runtime use during installation.
+`npm test` uses Node's built-in runner and mocked responses. It needs no real account, internet connection, or installed DSH host dependencies. `npm pack` creates `dsh-chatgpt-plan-0.1.6.tgz`; install it as described above. DSH resolves dependencies for actual runtime use during installation.
 
-Tests cover account isolation, PKCE and identity validation, cancellation on switching, renewal and backoff, 401 retry, revocation, storage permissions, profile isolation, port conflicts, network settings, and management-page access control. On macOS with the compatible DSH version installed, also run the native adapter simulation:
+Tests cover account isolation, PKCE and identity validation, cancellation on switching, renewal and backoff, 401 retry, revocation, storage permissions, profile isolation, port conflicts, network settings, management-page access control, and speed-tier catalog/request translation. On macOS with the compatible DSH version installed, also run the native adapter simulation:
 
 ```sh
 ELECTRON_RUN_AS_NODE=1 "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness" \

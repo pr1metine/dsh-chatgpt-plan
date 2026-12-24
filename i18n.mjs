@@ -1,6 +1,9 @@
 const messages = {
   en: {
     'provider.name': 'ChatGPT plan (independent authorization)',
+    'speed.fast': 'Fast',
+    'speed.flex': 'Flex',
+    'speed.ultrafast': 'Ultrafast',
     'error.invalidNetworkMode': 'Network mode must be system, direct, or proxy.',
     'error.proxyUrl': 'Enter a complete HTTP(S) proxy URL.',
     'error.proxyShape': 'Only an HTTP(S) host and port are supported; do not include credentials, a path, or query parameters.',
@@ -58,6 +61,7 @@ const messages = {
     'error.notFound': 'Not found',
     'error.payloadInput': 'A ChatGPT plan request must include the complete message array.',
     'error.toolType': 'The ChatGPT plan does not support tool type {type}.',
+    'error.speedUnavailable': 'This speed choice is not available for the active ChatGPT account. Refresh the model list or choose another model.',
     'error.serverStatus': 'Could not read sign-in status.',
     'error.openManager': 'Open the account management page to view sign-in status.',
     'error.accountLimit': 'Account labels must be at most 64 characters and cannot contain control characters.',
@@ -88,6 +92,9 @@ const messages = {
   },
   'zh-CN': {
     'provider.name': 'ChatGPT 套餐（独立授权）',
+    'speed.fast': '快速',
+    'speed.flex': '灵活',
+    'speed.ultrafast': '极速',
     'error.invalidNetworkMode': '网络模式必须是 system、direct 或 proxy。',
     'error.proxyUrl': '请输入完整的 HTTP(S) 代理地址。',
     'error.proxyShape': '代理地址仅支持 HTTP(S) 主机与端口；请勿包含账号、密码、路径或查询参数。',
@@ -145,6 +152,7 @@ const messages = {
     'error.notFound': '未找到',
     'error.payloadInput': 'ChatGPT 套餐请求必须携带完整消息数组。',
     'error.toolType': 'ChatGPT 套餐不支持工具类型 {type}。',
+    'error.speedUnavailable': '当前 ChatGPT 账号不支持此速度选项。请刷新模型列表或选择其他模型。',
     'error.serverStatus': '无法读取登录状态。',
     'error.openManager': '请打开账号管理页查看登录状态。',
     'error.accountLimit': '账号备注最多 64 个字符，不能包含控制字符。',
