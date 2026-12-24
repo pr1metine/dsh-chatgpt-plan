@@ -26,7 +26,7 @@ const goalParameters = {
 };
 let network;
 try {
-  await store.transact(data => { data.activeProfileId = 'test'; data.profiles = [{ id: 'test', clientId: 'oaiapp_test', access_token: 'fake-for-offline-test', refresh_token: 'fake-refresh', expiresAt: Date.now()+3600000, scopes: [PLAN_SCOPE], models: [{ slug: 'gpt-test', visibility: 'list', context_window: 272000, supported_reasoning_levels: [{ effort: 'low' }] }] }]; });
+  await store.transact(data => { data.activeProfileId = 'test'; data.profiles = [{ id: 'test', clientId: 'oaiapp_test', access_token: 'fake-for-offline-test', refresh_token: 'fake-refresh', expiresAt: Date.now()+3600000, scopes: [PLAN_SCOPE], models: [{ slug: 'gpt-test', visibility: 'list', context_window: 272000, supported_reasoning_levels: [{ effort: 'low' }], speedTiers: [{ id: 'fast', serviceTier: 'priority' }] }] }]; });
   globalThis.fetch = async (url, options) => {
     const request = new Request(url, options);
     assert.equal(request.url, 'https://api.openai.com/v1/responses');
@@ -59,12 +59,18 @@ try {
   ], temperature: 0.1, maxTokens: 50, reasoningEffort: 'low' };
   async function check() { let text = '', finish; for await (const chunk of adapter.stream(args)) { if (chunk.type === 'text-delta') text += chunk.text; if (chunk.type === 'finish') finish = chunk; } assert.equal(finish?.reason.kind, 'stop', JSON.stringify(finish?.reason)); assert.equal(text, 'WIRE_OK'); }
   await check(); auth.changed(); await check();
-  await store.transact(data => { data.profiles.push({ id: 'second', clientId: 'oaiapp_second', access_token: 'fake-b', refresh_token: 'fake-refresh-b', expiresAt: Date.now()+3600000, scopes: [PLAN_SCOPE], models: [{ slug: 'gpt-test-b', visibility: 'list', context_window: 272000, supported_reasoning_levels: [{ effort: 'low' }] }] }); });
+  await store.transact(data => { data.profiles.push({ id: 'second', clientId: 'oaiapp_second', access_token: 'fake-b', refresh_token: 'fake-refresh-b', expiresAt: Date.now()+3600000, scopes: [PLAN_SCOPE], models: [{ slug: 'gpt-test-b', visibility: 'list', context_window: 272000, supported_reasoning_levels: [{ effort: 'low' }], speedTiers: [{ id: 'fast', serviceTier: 'priority' }] }] }); });
   await auth.select('second'); args.model = 'gpt-test-b'; await check();
   assert.equal(captured.length, 4); assert.equal(refreshes, 1); assert.equal(captured[3].model, 'gpt-test-b');
   for (const params of captured) {
     for (const tool of params.tools[0].tools) assert.equal(tool.strict, false, `${tool.name} must explicitly preserve optional parameters`);
     assert.deepEqual(params.tools[0].tools.find(tool => tool.name === 'update_goal').parameters, goalParameters);
   }
-  console.log(JSON.stringify({ success: true, nativeDSHAdapter: true, publicEndpoint: true, namespacedTools: true, optionalToolParameters: true, explicitNonStrictTools: true, forbiddenFieldsRemoved: true, streaming: true, accountGenerationRenewal: true, multiAccountModelSwitch: true, forced401Refresh: true, isolatedNetwork: true, mockedNetwork: true }));
+  const beforeSpeed = captured.length;
+  args.model = 'gpt-test-b::speed::fast';
+  await check();
+  assert.equal(captured.length, beforeSpeed + 1);
+  assert.equal(captured.at(-1).model, 'gpt-test-b');
+  assert.equal(captured.at(-1).service_tier, 'priority');
+  console.log(JSON.stringify({ success: true, nativeDSHAdapter: true, publicEndpoint: true, namespacedTools: true, optionalToolParameters: true, explicitNonStrictTools: true, forbiddenFieldsRemoved: true, streaming: true, accountGenerationRenewal: true, multiAccountModelSwitch: true, forced401Refresh: true, isolatedNetwork: true, mockedNetwork: true, speedServiceTier: true }));
 } finally { globalThis.fetch = originalFetch; await network?.close(); await rm(directory, { recursive: true, force: true }); }

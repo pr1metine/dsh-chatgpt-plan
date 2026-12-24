@@ -8,6 +8,7 @@
 !/package.json
 !/index.mjs
 !/adapter.mjs
+!/speed-catalog.mjs
 !/oauth.mjs
 !/network.mjs
 !/storage.mjs
@@ -27,4 +28,5 @@
 !/test/
 /test/*
 !/test/integration.test.mjs
+!/test/speed.test.mjs
 !/test/i18n.test.mjs

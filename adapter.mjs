@@ -1,16 +1,27 @@
 import { readPrivateFileSync } from './storage.mjs';
 import { PLAN_SCOPE, RESOURCE } from './oauth.mjs';
 import { translate as t } from './i18n.mjs';
+import { parseSpeedModelId, speedModelId, speedTiersFor } from './speed-catalog.mjs';
 export const PROVIDER = 'chatgpt-plan';
 export const DISPLAY_NAME = 'ChatGPT plan (independent authorization)';
 const LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 const UNSUPPORTED = ['background', 'conversation', 'max_output_tokens', 'max_tool_calls', 'metadata', 'moderation', 'multi_agent', 'prompt', 'prompt_cache_retention', 'prompt_cache_options', 'service_tier', 'safety_identifier', 'temperature', 'top_logprobs', 'top_p', 'truncation', 'user', 'previous_response_id'];
 
 /** Enforce the documented direct-plan route contract after pi-ai builds a request. */
-export function planPayload(input, locale = 'en') {
+export function planPayload(input, locale = 'en', entries = []) {
   const out = { ...input, store: false, stream: true };
   for (const key of UNSUPPORTED) delete out[key];
   if (!Array.isArray(out.input)) throw new Error(t(locale, 'error.payloadInput'));
+  const speed = parseSpeedModelId(out.model);
+  if (speed) {
+    const entry = entries.find(item => item.slug === speed.slug && item.visibility === 'list');
+    const tier = entry && speedTiersFor(entry).find(item => item.id === speed.mode);
+    if (!tier) throw new Error(t(locale, 'error.speedUnavailable'));
+    out.model = entry.slug;
+    out.service_tier = tier.serviceTier;
+  } else if (typeof out.model === 'string' && out.model.includes('::speed::')) {
+    throw new Error(t(locale, 'error.speedUnavailable'));
+  }
   out.input = out.input.map(item => item.role === 'system' ? { ...item, role: 'developer' } : item);
   if (out.tools?.length) {
     const functions = [], rest = [];
@@ -24,10 +35,10 @@ export function planPayload(input, locale = 'en') {
   return out;
 }
 
-export function catalogModels(entries) {
-  return entries.filter(m => m.visibility === 'list').map(entry => {
+export function catalogModels(entries, locale = 'en') {
+  return entries.filter(m => m.visibility === 'list').flatMap(entry => {
     const levels = new Set((entry.supported_reasoning_levels || []).map(x => x.effort));
-    return { id: entry.slug, name: entry.display_name || entry.slug, provider: PROVIDER, api: 'openai-responses', baseUrl: RESOURCE,
+    const model = { id: entry.slug, name: entry.display_name || entry.slug, provider: PROVIDER, api: 'openai-responses', baseUrl: RESOURCE,
       contextWindow: Number.isSafeInteger(entry.context_window) && entry.context_window > 0 ? entry.context_window : 128000,
       maxTokens: 32000, input: entry.input_modalities?.includes('image') ? ['text', 'image'] : ['text'],
       reasoning: levels.size > 0, thinkingLevelMap: Object.fromEntries(LEVELS.map(level => [level, levels.has(level) ? level : null])),
@@ -37,6 +48,11 @@ export function catalogModels(entries) {
       // parameters into required ones (e.g. edit-only fields on goal resume).
       compat: { supportsDeveloperRole: true, supportsMaxOutputTokens: false, supportsLongCacheRetention: false, supportsStrictMode: true, supportsToolSearch: false, supportsAdditionalTools: false },
     };
+    return [model, ...speedTiersFor(entry).map(tier => ({
+      ...model,
+      id: speedModelId(entry.slug, tier.id),
+      name: `${model.name} · ${t(locale, `speed.${tier.id}`)}`,
+    }))];
   });
 }
 
@@ -52,10 +68,10 @@ export function createAdapter({ PiAiAdapter, responses, resolveImageAttachmentAc
     if (profiles && fingerprint === stamp) return profiles;
     const profileId = account?.id;
     const sessionSignal = auth.requestController.signal;
-    const models = catalogModels(entries);
+    const models = catalogModels(entries, auth.locale);
     const optionsFor = options => ({ ...options,
       signal: options?.signal ? AbortSignal.any([options.signal, sessionSignal]) : sessionSignal,
-       onPayload: payload => planPayload(payload, auth.locale),
+       onPayload: payload => planPayload(payload, auth.locale, entries),
       fetch: (input, init) => auth.fetchInference(profileId, input, { ...init,
         signal: init?.signal ? AbortSignal.any([init.signal, sessionSignal]) : sessionSignal }),
     });
@@ -66,7 +82,11 @@ export function createAdapter({ PiAiAdapter, responses, resolveImageAttachmentAc
       streamSimple: (model, context, options) => responses.streamSimple(model, context, optionsFor(options)),
     };
     profiles = new Map([[PROVIDER, { provider: PROVIDER, displayName, piProvider: provider,
-      transport: 'sse', streamIdleTimeoutMs: 300000, maxRequestImageBytes: 20971520, requestImagePixelBudget: 4194304, requestImageMaxBytes: 1048576,
+      transport: 'sse', streamIdleTimeoutMs: 300000,
+      // PiAiAdapter expects resolved profile defaults, not only raw config fields.
+      maxRequestImageBytes: 20971520, maxRequestImages: 50, imageOffloadCountQuantum: 10,
+      requestImageBudgetCount: 20, requestImagePixelBudget: 4194304,
+      requestImageMaxBytes: 1048576, maxImageBytes: 1048576,
       configuredMaxTokens: new Map(), modelErrors: new Map(), retryPolicy,
     }]]);
     fingerprint = stamp;

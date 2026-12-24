@@ -12,9 +12,9 @@
 
 | 项目 | 版本 / 要求 |
 | --- | --- |
-| 插件 | **0.1.4** |
-| DeepSeek Harness | **0.3.0-rc.4** |
-| DSH 使用的 pi-ai | **0.87.1**（由宿主提供） |
+| 插件 | **0.1.6** |
+| DeepSeek Harness | **0.3.0-rc.5** |
+| DSH 使用的 pi-ai | **^1.9.0**（由宿主提供） |
 | 已验证的桌面环境 | macOS；其他平台尚未验证 |
 | ChatGPT 账号 | 具备 OpenAI 当前允许的套餐接入资格，并同意应用使用套餐 |
 
@@ -24,13 +24,13 @@
 
 ## 安装
 
-从源码目录运行 `npm pack --ignore-scripts` 构建插件包，并安装生成的 **`dsh-chatgpt-plan-0.1.4.tgz`**。GitHub 自动生成的 Source code 压缩包仅用于查看源码，不能用作插件安装包。
+从源码目录运行 `npm pack --ignore-scripts` 构建插件包，并安装生成的 **`dsh-chatgpt-plan-0.1.6.tgz`**。GitHub 自动生成的 Source code 压缩包仅用于查看源码，不能用作插件安装包。
 
 先完全退出 DSH。在 macOS 终端执行以下命令（假设文件保存在下载目录，App 安装在 `/Applications`）：
 
 ```sh
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" \
-  plugin --profile desktop add "$HOME/Downloads/dsh-chatgpt-plan-0.1.4.tgz"
+  plugin --profile desktop add "$HOME/Downloads/dsh-chatgpt-plan-0.1.6.tgz"
 ```
 
 安装过程会解析 `undici` 等运行时依赖，需要能够访问包仓库。不要仅复制单个源码文件。安装完成后重新打开 DSH，确认插件列表中的 `dsh-chatgpt-plan` 已启用。
@@ -46,6 +46,12 @@
 5. 发送一条消息。DSH 继续负责会话历史、本地工具、文件权限和流式显示。
 
 设置面板会跟随 DSH 当前语言（英语或简体中文）；从设置面板打开时，账号管理页也会使用相同语言。始终从 DSH 设置中的链接进入账号管理页。它仅监听本机，优先使用端口 `18762`，冲突时自动选择空闲端口；固定地址不适用于所有 DSH 实例。
+
+## 速度选项
+
+对于支持 OpenAI service tier 的模型，模型菜单还会在可用时显示 **快速**、**灵活** 和 **极速** 选项。这些选项对应同一个基础模型的不同选择；DSH 会向 OpenAI 发送基础模型 slug 和对应的 `service_tier`。插件只为已知目录条目生成选项，最终可用性由 OpenAI 决定。
+
+如果账号的模型响应未提供 tier 元数据，插件会对已知模型使用从 [models.dev](https://models.dev/api.json) 派生的内置目录；未知模型不会生成虚拟选项。升级后如需使用账号提供的元数据，请刷新模型列表。真实可用性由 OpenAI 决定；如果请求被拒绝，请刷新列表或选择其他模型。
 
 ## 添加与切换账号
 
@@ -115,7 +121,7 @@
 - **`the model cannot resume a paused goal`**：已暂停的目标需要用户在目标界面点击恢复，或在原会话中**单独发送 `/goal resume`**。普通聊天消息“继续”不能替代这条命令。
 - **重启后目标是 `active`，却没有自动续行**：它可能处于 `disarmed`，可用 `/goal resume` 重新启用。`max_goal_rounds` 限制自动续行轮数，每轮内部可以多次调用工具。
 
-这些规则来自当前验证的 DSH 0.2.0-rc.2 的[目标工具](https://github.com/deepseek-ai/deepseek-harness/blob/639ed015397290b3745d163aafe02ffee4aa3f84/packages/goal/tool-goal/README.zh.md)和[用户命令](https://github.com/deepseek-ai/deepseek-harness/blob/639ed015397290b3745d163aafe02ffee4aa3f84/packages/goal/command-goal/README.zh.md)。插件保留这些状态与权限检查。
+这些规则来自链接中的历史 DSH 0.2.0-rc.2 [目标工具](https://github.com/deepseek-ai/deepseek-harness/blob/639ed015397290b3745d163aafe02ffee4aa3f84/packages/goal/tool-goal/README.zh.md)和[用户命令](https://github.com/deepseek-ai/deepseek-harness/blob/639ed015397290b3745d163aafe02ffee4aa3f84/packages/goal/command-goal/README.zh.md)。插件保留这些状态与权限检查。
 
 ## 数据与授权方式
 
@@ -142,11 +148,11 @@
 
 ## pi-ai 依赖关系
 
-**使用本插件不需要另外安装 Pi App。** 本插件复用 DSH 宿主提供的 `@deepseek-ai/dsh-llm-pi-ai` 和 `@earendil-works/pi-ai`；当前验证组合是 DSH **0.2.0-rc.2** 与 pi-ai **0.87.1**，对应版本也声明在本项目的 [peerDependencies](package.json) 中。
+**使用本插件不需要另外安装 Pi App。** 本插件复用 DSH 宿主提供的 `@deepseek-ai/dsh-llm-pi-ai` 和 `@earendil-works/pi-ai`；当前验证组合是 DSH **0.3.0-rc.5** 与 pi-ai **^1.9.0**，对应版本也声明在本项目的 [peerDependencies](package.json) 中。
 
 ### DSH 主要在哪里依赖 pi-ai
 
-在这里核对的 DSH 0.2.0-rc.2 源码中，对 pi-ai 的直接使用主要集中在 [`@deepseek-ai/dsh-llm-pi-ai`](https://github.com/deepseek-ai/deepseek-harness/tree/639ed015397290b3745d163aafe02ffee4aa3f84/packages/llm/llm-pi-ai/src) 这一模型适配层：
+链接中的历史 DSH 0.2.0-rc.2 源码显示，对 pi-ai 的直接使用主要集中在 [`@deepseek-ai/dsh-llm-pi-ai`](https://github.com/deepseek-ai/deepseek-harness/tree/639ed015397290b3745d163aafe02ffee4aa3f84/packages/llm/llm-pi-ai/src) 这一模型适配层：
 
 - **供应商与模型目录、认证接口**：接入 pi-ai 的供应商定义、模型能力和认证流程，并与 DSH 的配置及凭证管理衔接。
 - **请求协议与流式处理**：使用 pi-ai 的 OpenAI Responses、Chat Completions、Anthropic Messages 等协议实现，处理返回的响应事件。
@@ -185,9 +191,9 @@ npm test
 npm pack --ignore-scripts
 ```
 
-`npm test` 使用 Node 内置测试工具和模拟响应，不需要真实账号、互联网或已安装的 DSH 宿主依赖。`npm pack` 生成 `dsh-chatgpt-plan-0.1.4.tgz`，按前述命令安装；实际运行的依赖由 DSH 安装过程解析。
+`npm test` 使用 Node 内置测试工具和模拟响应，不需要真实账号、互联网或已安装的 DSH 宿主依赖。`npm pack` 生成 `dsh-chatgpt-plan-0.1.6.tgz`，按前述命令安装；实际运行的依赖由 DSH 安装过程解析。
 
-测试覆盖账号隔离、PKCE / 身份校验、切换取消、续期退避、401 重试、撤销、存储权限、配置隔离、端口冲突、网络设置和管理页访问控制。在安装了兼容版本 DSH 的 macOS 上，还可运行原生适配器模拟测试：
+测试覆盖账号隔离、PKCE / 身份校验、切换取消、续期退避、401 重试、撤销、存储权限、配置隔离、端口冲突、网络设置、管理页访问控制和速度层目录 / 请求转换。在安装了兼容版本 DSH 的 macOS 上，还可运行原生适配器模拟测试：
 
 ```sh
 ELECTRON_RUN_AS_NODE=1 "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness" \

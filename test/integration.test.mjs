@@ -40,7 +40,7 @@ async function fixture(t) {
       }
       return Response.json({ access_token: 'private-access-' + refreshes, refresh_token: 'private-refresh-' + refreshes, id_token: jwt(currentId, lastNonce, identity), token_type: 'Bearer', expires_in: 3600, scope: scopes });
     }
-    if (url.endsWith('/models')) return Response.json({ models: [{ slug: modelName, display_name: 'Test', visibility: 'list', context_window: 272000, supported_reasoning_levels: [{ effort: 'low' }, { effort: 'xhigh' }], input_modalities: ['text','image'] }, { slug: 'hidden', visibility: 'hidden' }] });
+    if (url.endsWith('/models')) return Response.json({ models: [{ slug: modelName, display_name: 'Test', visibility: 'list', context_window: 272000, supported_reasoning_levels: [{ effort: 'low' }, { effort: 'xhigh' }], input_modalities: ['text','image'], experimental: { modes: { fast: { provider: { body: { service_tier: 'priority' } } }, pro: { provider: { body: { reasoning: { mode: 'pro' } } } } } } }, { slug: 'hidden', visibility: 'hidden' }] });
     if (url.endsWith('/revoke')) return new Response(null, { status: 200 });
     throw new Error('Unexpected endpoint');
   };
@@ -63,6 +63,13 @@ test('independent registration uses PKCE, persistent host and issued client; own
   assert.equal((await stat(f.store.directory)).mode & 0o777, 0o700);
   const status = JSON.stringify(await f.auth.status()); assert.ok(!status.includes('private-access')); assert.ok(!status.includes('private-refresh')); assert.ok(!status.includes('id_token'));
   const again = await f.begin(); assert.equal(again.searchParams.get('client_id'), p.clientId); assert.equal(again.searchParams.get('ext_agent_host_id'), host); assert.equal(again.searchParams.has('agent_name_hint'), false);
+});
+test('model refresh preserves normalized speed metadata without credentials', async t => {
+  const f = await fixture(t);
+  await f.finish(await f.begin());
+  const model = (await f.store.load()).profiles[0].models[0];
+  assert.deepEqual(model.speedTiers, [{ id: 'fast', serviceTier: 'priority' }]);
+  assert.ok(!JSON.stringify(model).includes('private-access'));
 });
 test('callback verifies state before denial, rejects client substitution and consumes a code once', async t => {
   const f = await fixture(t), url = await f.begin();
